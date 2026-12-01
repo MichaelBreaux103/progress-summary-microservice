@@ -16,23 +16,42 @@ def make_error(message):
     print("Sent error: " + message)
     return jsonify({"error": message}), 400
 
-
-def check_request(data):
-    """Check the request. Returns an error message, or an empty string if everything is OK."""
-    if data is None:
-        return 'The request body must be JSON, like {"records": [...], "status_field": "done"}.'
+def validate_records(data):
     if "records" not in data or not isinstance(data["records"], list):
-        return 'records is required and must be a list, like [{"title": "Essay", "done": true}].'
+        return (
+            'records is required and must be a list, '
+            'like [{"title": "Essay", "done": true}].'
+        )
     for record in data["records"]:
         if not isinstance(record, dict):
-            return 'Every record must be a JSON object, like {"title": "Essay", "done": true}.'
+            return (
+                'Every record must be a JSON object, '
+                'like {"title": "Essay", "done": true}.'
+            )
+    return ""
+
+
+def validate_fields(data):
     if "status_field" not in data and "group_field" not in data:
-        return 'Send at least one of status_field (like "done") or group_field (like "course").'
+        return (
+            'Send at least one of status_field (like "done") '
+            'or group_field (like "course").'
+        )
     if "status_field" in data and not isinstance(data["status_field"], str):
         return 'status_field must be a field name, like "done".'
     if "group_field" in data and not isinstance(data["group_field"], str):
         return 'group_field must be a field name, like "course".'
     return ""
+
+
+def check_request(data):
+    """Check the request. Returns an error message, or an empty string if everything is OK."""
+    if data is None:
+        return (
+            'The request body must be JSON, '
+            'like {"records": [...], "status_field": "done"}.'
+        )
+    return validate_records(data) or validate_fields(data)
 
 
 def count_completed(records, status_field):
